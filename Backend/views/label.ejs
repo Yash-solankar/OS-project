@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Label Image - MetaData</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background-color: #f8f9fa;
+        }
+        
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: white;
+            color: rgb(57, 55, 55);
+            padding: 15px 30px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+        
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            text-decoration: none;
+            display: inline-block;
+        }
+        
+        .btn-back {
+            background-color: #6c757d;
+            color: white;
+        }
+        
+        .btn-back:hover {
+            background-color: #5a6268;
+        }
+        
+        .label-container {
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .image-container {
+            text-align: center;
+            margin-bottom: 30px;
+            position: relative;
+        }
+        
+        #labeledImage {
+            max-width: 100%;
+            max-height: 70vh;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            cursor: crosshair;
+        }
+        
+        #drawingCanvas {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            max-width: 100%;
+            max-height: 70vh;
+            cursor: crosshair;
+        }
+        
+        .tools-panel {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border: 1px solid #e9ecef;
+        }
+        
+        .color-pencils {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin: 25px 0;
+        }
+        
+        .pencil {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 4px solid transparent;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        
+        .pencil.active {
+            border-color: #333;
+            transform: scale(1.15);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.3);
+        }
+        
+        .pencil.red { background-color: #dc3545; }
+        .pencil.orange { background-color: #fd7e14; }
+        .pencil.green { background-color: #28a745; }
+        
+        .pencil-label {
+            text-align: center;
+            margin-top: 8px;
+            font-weight: bold;
+            font-size: 12px;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+        
+        .btn-save, .btn-cancel, .btn-clear {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-save {
+            background-color: #28a745;
+            color: white;
+        }
+        
+        .btn-save:hover {
+            background-color: #218838;
+            transform: translateY(-2px);
+        }
+        
+        .btn-clear {
+            background-color: #ffc107;
+            color: black;
+        }
+        
+        .btn-clear:hover {
+            background-color: #e0a800;
+            transform: translateY(-2px);
+        }
+        
+        .btn-cancel {
+            background-color: #6c757d;
+            color: white;
+        }
+        
+        .btn-cancel:hover {
+            background-color: #5a6268;
+            transform: translateY(-2px);
+        }
+        
+        .coordinates-info {
+            background: #e9ecef;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            text-align: center;
+            border-left: 4px solid #007bff;
+        }
+        
+        .color-info {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .color-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .color-dot {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+        }
+        
+        .drawing-info {
+            text-align: center;
+            margin: 15px 0;
+            font-style: italic;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo">MetaData - Label Image</div>
+        <div class="buttons">
+            <a href="/" class="btn btn-back">
+                <i class="fa-solid fa-arrow-left"></i> Back to Home
+            </a>
+        </div>
+    </header>
+
+    <div class="label-container">
+        <h2 style="text-align: center; color: #333; margin-bottom: 10px;">Label This Image</h2>
+        <p style="text-align: center; color: #666; margin-bottom: 25px;">Draw safety zones on the image using the color pencils below</p>
+        
+        <div class="coordinates-info">
+            <p style="margin: 0; font-size: 16px;">
+                <strong>Location Coordinates:</strong> 
+                <span id="coordinatesDisplay" style="font-family: monospace; background: #fff; padding: 4px 8px; border-radius: 4px;">
+                    <%= latitude %>, <%= longitude %>
+                </span>
+            </p>
+            
+            <div class="color-info">
+                <div class="color-item">
+                    <div class="color-dot" style="background-color: #dc3545;"></div>
+                    <span>Most Dangerous Zone (Red)</span>
+                </div>
+                <div class="color-item">
+                    <div class="color-dot" style="background-color: #fd7e14;"></div>
+                    <span>Danger Zone (Orange)</span>
+                </div>
+                <div class="color-item">
+                    <div class="color-dot" style="background-color: #28a745;"></div>
+                    <span>Safe Zone (Green)</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="image-container">
+            <img id="labeledImage" src="<%= imageSrc %>" alt="Image to label" 
+                 onload="initializeCanvas()" 
+                 onerror="this.src='https://via.placeholder.com/800x600?text=Image+Not+Found'">
+            <canvas id="drawingCanvas"></canvas>
+        </div>
+        
+        <div class="drawing-info">
+            <p>Click and drag to draw safety zones on the image. Use different colors for different safety levels.</p>
+        </div>
+        
+        <div class="tools-panel">
+            <h3 style="text-align: center; margin-bottom: 20px; color: #333;">Select Safety Level Color</h3>
+            
+            <div class="color-pencils">
+                <div>
+                    <div class="pencil red active" data-color="red" data-level="Most Dangerous"></div>
+                    <div class="pencil-label">Most Dangerous</div>
+                </div>
+                <div>
+                    <div class="pencil orange" data-color="orange" data-level="Danger"></div>
+                    <div class="pencil-label">Danger</div>
+                </div>
+                <div>
+                    <div class="pencil green" data-color="green" data-level="Safe"></div>
+                    <div class="pencil-label">Safe</div>
+                </div>
+            </div>
+            
+            <div class="action-buttons">
+                <button class="btn-clear" onclick="clearDrawing()">
+                    <i class="fa-solid fa-eraser"></i> Clear Drawing
+                </button>
+                <button class="btn-save" onclick="saveLabeledImage()">
+                    <i class="fa-solid fa-floppy-disk"></i> Save Labeled Image
+                </button>
+                <button class="btn-cancel" onclick="location.href='/'">
+                    <i class="fa-solid fa-times"></i> Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedColor = 'red';
+        let selectedLevel = 'Most Dangerous';
+        let canvas, ctx;
+        let isDrawing = false;
+        let lastX = 0;
+        let lastY = 0;
+        let drawingData = [];
+        
+        function initializeCanvas() {
+            const img = document.getElementById('labeledImage');
+            canvas = document.getElementById('drawingCanvas');
+            ctx = canvas.getContext('2d');
+            
+            // Set canvas size to match image
+            canvas.width = img.offsetWidth;
+            canvas.height = img.offsetHeight;
+            
+            // Set canvas styles
+            ctx.lineJoin = 'round';
+            ctx.lineCap = 'round';
+            ctx.lineWidth = 8;
+            ctx.globalAlpha = 0.7;
+            
+            setupEventListeners();
+        }
+        
+        function setupEventListeners() {
+            canvas.addEventListener('mousedown', startDrawing);
+            canvas.addEventListener('mousemove', draw);
+            canvas.addEventListener('mouseup', stopDrawing);
+            canvas.addEventListener('mouseout', stopDrawing);
+            
+            // Touch events for mobile
+            canvas.addEventListener('touchstart', handleTouch);
+            canvas.addEventListener('touchmove', handleTouch);
+            canvas.addEventListener('touchend', stopDrawing);
+        }
+        
+        function handleTouch(e) {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const mouseEvent = new MouseEvent('mousedown', {
+                clientX: touch.clientX,
+                clientY: touch.clientY
+            });
+            
+            if (e.type === 'touchstart') {
+                startDrawing(mouseEvent);
+            } else if (e.type === 'touchmove') {
+                const moveEvent = new MouseEvent('mousemove', {
+                    clientX: touch.clientX,
+                    clientY: touch.clientY
+                });
+                draw(moveEvent);
+            }
+        }
+        
+        function startDrawing(e) {
+            isDrawing = true;
+            [lastX, lastY] = [e.offsetX, e.offsetY];
+        }
+        
+        function draw(e) {
+            if (!isDrawing) return;
+            
+            ctx.strokeStyle = selectedColor;
+            ctx.beginPath();
+            ctx.moveTo(lastX, lastY);
+            ctx.lineTo(e.offsetX, e.offsetY);
+            ctx.stroke();
+            
+            // Store drawing data
+            drawingData.push({
+                color: selectedColor,
+                level: selectedLevel,
+                points: [{x: lastX, y: lastY}, {x: e.offsetX, y: e.offsetY}],
+                timestamp: Date.now()
+            });
+            
+            [lastX, lastY] = [e.offsetX, e.offsetY];
+        }
+        
+        function stopDrawing() {
+            isDrawing = false;
+        }
+        
+        function clearDrawing() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawingData = [];
+        }
+        
+        // Pencil selection
+        document.querySelectorAll('.pencil').forEach(pencil => {
+            pencil.addEventListener('click', function() {
+                document.querySelectorAll('.pencil').forEach(p => p.classList.remove('active'));
+                this.classList.add('active');
+                selectedColor = this.getAttribute('data-color');
+                selectedLevel = this.getAttribute('data-level');
+                console.log('Selected:', selectedColor, selectedLevel);
+            });
+        });
+        
+        // Save labeled image to database
+        async function saveLabeledImage() {
+            const img = document.getElementById('labeledImage');
+            
+            // Create a new canvas to combine image and drawing
+            const combinedCanvas = document.createElement('canvas');
+            const combinedCtx = combinedCanvas.getContext('2d');
+            
+            combinedCanvas.width = img.naturalWidth || img.width;
+            combinedCanvas.height = img.naturalHeight || img.height;
+            
+            // Draw original image
+            combinedCtx.drawImage(img, 0, 0, combinedCanvas.width, combinedCanvas.height);
+            
+            // Scale and redraw the drawings
+            const scaleX = combinedCanvas.width / canvas.width;
+            const scaleY = combinedCanvas.height / canvas.height;
+            
+            drawingData.forEach(drawing => {
+                combinedCtx.strokeStyle = drawing.color;
+                combinedCtx.lineWidth = 8 * Math.min(scaleX, scaleY);
+                combinedCtx.lineJoin = 'round';
+                combinedCtx.lineCap = 'round';
+                combinedCtx.globalAlpha = 0.7;
+                
+                if (drawing.points.length >= 2) {
+                    combinedCtx.beginPath();
+                    combinedCtx.moveTo(drawing.points[0].x * scaleX, drawing.points[0].y * scaleY);
+                    for (let i = 1; i < drawing.points.length; i++) {
+                        combinedCtx.lineTo(drawing.points[i].x * scaleX, drawing.points[i].y * scaleY);
+                    }
+                    combinedCtx.stroke();
+                }
+            });
+            
+            const imageData = combinedCanvas.toDataURL('image/png');
+            
+            // Show loading state
+            const saveBtn = document.querySelector('.btn-save');
+            const originalText = saveBtn.innerHTML;
+            saveBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving...';
+            saveBtn.disabled = true;
+            
+            try {
+                const response = await fetch('/api/db/save-labeled-image', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        imageData: imageData,
+                        latitude: parseFloat('<%= latitude %>'),
+                        longitude: parseFloat('<%= longitude %>'),
+                        labelColor: selectedColor,
+                        safetyLevel: selectedLevel,
+                        drawingData: drawingData
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    alert(' Image labeled and saved successfully!');
+                    location.href = '/history';
+                } else {
+                    alert(' Error saving image: ' + result.message);
+                }
+            } catch (error) {
+                console.error('Error saving image:', error);
+                alert('Network error: Could not save image to database');
+            } finally {
+                saveBtn.innerHTML = originalText;
+                saveBtn.disabled = false;
+            }
+        }
+        
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(event) {
+            if (event.key === '1') {
+                document.querySelector('.pencil.red').click();
+            } else if (event.key === '2') {
+                document.querySelector('.pencil.orange').click();
+            } else if (event.key === '3') {
+                document.querySelector('.pencil.green').click();
+            } else if (event.key === 'c' || event.key === 'C') {
+                clearDrawing();
+            } else if (event.key === 'Enter') {
+                saveLabeledImage();
+            } else if (event.key === 'Escape') {
+                location.href = '/';
+            }
+        });
+
+        // Try to get image data from localStorage if no image is provided
+    document.addEventListener('DOMContentLoaded', function() {
+        const imgElement = document.getElementById('labeledImage');
+        const currentSrc = imgElement.src;
+        
+        // If using placeholder, try to get from localStorage
+        if (currentSrc.includes('placeholder') || currentSrc.includes('Upload+Image+First')) {
+            const savedImageData = localStorage.getItem('labelImageData');
+            if (savedImageData) {
+                imgElement.src = savedImageData;
+                console.log('Image restored from localStorage');
+            }
+        }
+    });
+    </script>
+</body>
+</html>

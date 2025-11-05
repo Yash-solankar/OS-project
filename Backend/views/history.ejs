@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>History - MetaData</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background-color: #f8f9fa;
+        }
+        
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: white;
+            color: rgb(57, 55, 55);
+            padding: 15px 30px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+        
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            text-decoration: none;
+            display: inline-block;
+        }
+        
+        .btn-back {
+            background-color: #6c757d;
+            color: white;
+        }
+        
+        .btn-back:hover {
+            background-color: #5a6268;
+        }
+        
+        .history-container {
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 20px;
+        }
+        
+        .history-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 25px;
+            margin-top: 20px;
+        }
+        
+        .history-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            overflow: hidden;
+            transition: all 0.3s ease;
+            border: 3px solid transparent;
+        }
+        
+        .history-card.safe { border-color: #28a745; }
+        .history-card.danger { border-color: #ffc107; }
+        .history-card.most-dangerous { border-color: #dc3545; }
+        
+        .history-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+        
+        .history-card img {
+            width: 100%;
+            height: 220px;
+            object-fit: cover;
+            border-bottom: 3px solid #f0f0f0;
+        }
+        
+        .card-content {
+            padding: 20px;
+        }
+        
+        .safety-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f8f9fa;
+        }
+        
+        .safety-badge {
+            color: white;
+            padding: 6px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        
+        .safety-badge.safe { background: #28a745; }
+        .safety-badge.danger { background: #ffc107; color: #000; }
+        .safety-badge.most-dangerous { background: #dc3545; }
+        
+        .coordinates {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 6px;
+            margin: 10px 0;
+            font-family: monospace;
+            font-size: 0.9rem;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .btn-map {
+            background: #4285f4;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.9rem;
+        }
+        
+        .btn-map:hover {
+            background: #3367d6;
+        }
+        
+        .color-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 8px 0;
+        }
+        
+        .color-dot {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: 2px solid white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .no-history {
+            text-align: center;
+            padding: 60px 20px;
+            color: #666;
+            grid-column: 1 / -1;
+        }
+        
+        .timestamp {
+            color: #6c757d;
+            font-size: 0.85rem;
+            margin-top: 10px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #6c757d;
+        }
+
+        .delete-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            margin-top: 10px;
+        }
+        
+        .delete-btn:hover {
+            background: #c82333;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo">MetaData - History</div>
+        <div class="buttons">
+            <a href="/" class="btn btn-back">
+                <i class="fa-solid fa-arrow-left"></i> Back to Home
+            </a>
+        </div>
+    </header>
+
+    <div class="history-container">
+        <h1 style="text-align: center; color: #333;">Labeled Images History</h1>
+        <p style="text-align: center; color: #666; margin-bottom: 30px;">
+            View all your safety-classified images with pencil markings and locations
+        </p>
+        
+        <div class="history-grid" id="history-grid">
+            <div class="loading">
+                <i class="fa-solid fa-spinner fa-spin"></i> Loading history...
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:3001/api/db';
+
+        async function fetchHistory() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/labeled-images`);
+                const result = await response.json();
+                
+                if (response.ok) {
+                    renderHistory(result);
+                } else {
+                    showError('Failed to load history');
+                }
+            } catch (error) {
+                console.error('Error fetching history:', error);
+                showError('Network error loading history');
+            }
+        }
+
+        async function deleteImage(imageId) {
+            if (!confirm('Are you sure you want to delete this image?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/labeled-images/${imageId}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    // Refresh the history after deletion
+                    fetchHistory();
+                } else {
+                    alert('Failed to delete image');
+                }
+            } catch (error) {
+                console.error('Error deleting image:', error);
+                alert('Network error deleting image');
+            }
+        }
+
+        function renderHistory(images) {
+            const historyGrid = document.getElementById('history-grid');
+            
+            if (images && images.length > 0) {
+                let html = '';
+                
+                images.forEach(image => {
+                    // Determine safety level class
+                    const safetyClass = image.safety_level ? image.safety_level.toLowerCase().replace(' ', '-') : 'safe';
+                    
+                    // Determine color and label based on label_color or safety_level
+                    let dotColor, pencilLabel;
+                    
+                    if (image.safety_level === 'Most Dangerous' || image.label_color === 'red') {
+                        dotColor = '#dc3545';
+                        pencilLabel = 'Most Dangerous (Red)';
+                    } else if (image.safety_level === 'Danger' || image.label_color === 'orange') {
+                        dotColor = '#fd7e14';
+                        pencilLabel = 'Danger (Orange)';
+                    } else {
+                        dotColor = '#28a745';
+                        pencilLabel = 'Safe (Green)';
+                    }
+                    
+                    // Use the actual image path from database
+                    const imageSrc = image.image_path.startsWith('http') 
+                        ? image.image_path 
+                        : `http://localhost:3001${image.image_path}`;
+                    
+                    html += `
+                        <div class="history-card ${safetyClass}">
+                            <img src="${imageSrc}" alt="Labeled Safety Image" 
+                                 onerror="this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzUwIiBoZWlnaHQ9IjIyMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjRjBGMEYwIi8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGZvbnQtc2l6ZT0iMTYiIGZpbGw9IiM2NjY2NjYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIj5MYWJlbGVkIFNhZmV0eSBJbWFnZTwvdGV4dD48L3N2Zz4='">
+                            <div class="card-content">
+                                <div class="safety-header">
+                                    <h3 style="margin: 0; color: #333;">Safety Zone</h3>
+                                    <div class="safety-badge ${safetyClass}">
+                                        ${image.safety_level || 'Safe'}
+                                    </div>
+                                </div>
+                                
+                                <div class="coordinates">
+                                    <strong> Coordinates:</strong><br>
+                                    ${parseFloat(image.latitude).toFixed(6)}, ${parseFloat(image.longitude).toFixed(6)}
+                                </div>
+                                
+                                <div class="color-indicator">
+                                    <div class="color-dot" style="background-color: ${dotColor}"></div>
+                                    <span><strong>Pencil Color:</strong> ${pencilLabel}</span>
+                                </div>
+                                
+                                <div class="timestamp">
+                                    <i class="fa-regular fa-clock"></i>
+                                    ${new Date(image.created_at).toLocaleString()}
+                                </div>
+                                
+                                <div class="action-buttons">
+                                    <a href="https://www.google.com/maps?q=${image.latitude},${image.longitude}" target="_blank" class="btn-map">
+                                        <i class="fa-solid fa-map-location-dot"></i>
+                                        View on Google Maps
+                                    </a>
+                                    <button onclick="shareSafetyAlert('${image.safety_level}', ${image.latitude}, ${image.longitude}, '${image.image_path}')" 
+                                            class="btn-map" style="background: #25D366;">
+                                        <i class="fa-brands fa-whatsapp"></i>
+                                        Share Alert
+                                    </button>
+                                </div>
+                                
+                                <button class="delete-btn" onclick="deleteImage(${image.id})">
+                                    <i class="fa-solid fa-trash"></i> Delete Image
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                historyGrid.innerHTML = html;
+            } else {
+                historyGrid.innerHTML = `
+                    <div class="no-history">
+                        <i class="fa-solid fa-images" style="font-size: 4rem; margin-bottom: 20px; color: #ddd;"></i>
+                        <h3>No Safety-Classified Images Yet</h3>
+                        <p>You haven't classified any safety zones yet. Upload an image and use the labeling tools to get started!</p>
+                        <a href="/" class="btn" style="background: #007bff; color: white; margin-top: 15px;">
+                            <i class="fa-solid fa-draw-polygon"></i> Start Labeling
+                        </a>
+                    </div>
+                `;
+            }
+        }
+
+        function showError(message) {
+            const historyGrid = document.getElementById('history-grid');
+            historyGrid.innerHTML = `
+                <div class="no-history">
+                    <i class="fa-solid fa-exclamation-triangle" style="font-size: 4rem; margin-bottom: 20px; color: #dc3545;"></i>
+                    <h3>Error Loading History</h3>
+                    <p>${message}</p>
+                    <button onclick="fetchHistory()" class="btn" style="background: #007bff; color: white; margin-top: 15px;">
+                        <i class="fa-solid fa-refresh"></i> Try Again
+                    </button>
+                </div>
+            `;
+        }
+
+        function shareSafetyAlert(safetyLevel, latitude, longitude, imagePath) {
+            const message = ` SAFETY ALERT - ${safetyLevel.toUpperCase()}
+
+ Location: ${parseFloat(latitude).toFixed(6)}, ${parseFloat(longitude).toFixed(6)}
+ Safety Level: ${safetyLevel}
+ Image: http://localhost:3001${imagePath}
+
+ View on Google Maps: https://www.google.com/maps?q=${latitude},${longitude}
+
+Shared via MetaData Safety Classification System`;
+
+            const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
+            window.open(whatsappUrl, '_blank');
+        }
+        
+        // Initialize the page
+        document.addEventListener('DOMContentLoaded', function() {
+            fetchHistory();
+            
+            // Auto-refresh history every 30 seconds to show new images
+            setInterval(() => {
+                fetchHistory();
+            }, 30000);
+        });
+    </script>
+</body>
+</html>
